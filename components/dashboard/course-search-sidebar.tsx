@@ -15,6 +15,7 @@ interface CourseSearchSidebarProps {
   departments: Department[];
   passed: ReadonlySet<string>;
   failed: ReadonlySet<string>;
+  waived: ReadonlySet<string>;
   stagedIds: ReadonlySet<string>;
   flashIds: ReadonlySet<string>;
   evaluate: (section: Section) => CandidateEvaluation;
@@ -25,7 +26,7 @@ interface CourseSearchSidebarProps {
 }
 
 export function CourseSearchSidebar(props: CourseSearchSidebarProps) {
-  const { courses, departments, passed, failed } = props;
+  const { courses, departments, passed, failed, waived } = props;
   const [filters, setFilters] = useState<CatalogFilters>(EMPTY_FILTERS);
   const deferredFilters = useDeferredValue(filters);
 
@@ -37,12 +38,12 @@ export function CourseSearchSidebar(props: CourseSearchSidebarProps) {
     for (const course of courses) {
       let standing: CourseStanding = "available";
       if (passed.has(course.code)) standing = "completed";
-      else if (!evaluatePrerequisites(course.prerequisites, passed).satisfied) standing = "locked";
+      else if (!waived.has(course.code) && !evaluatePrerequisites(course.prerequisites, passed).satisfied) standing = "locked";
       else if (failed.has(course.code)) standing = "retake";
       cache.set(course.code, standing);
     }
     return cache;
-  }, [courses, passed, failed]);
+  }, [courses, passed, failed, waived]);
 
   // Search is for courses the student still needs — hide ones already completed.
   const results = useMemo(

@@ -28,6 +28,8 @@ interface RegistrationWorkspaceProps {
   departments: Department[];
   term: { code: string; name: string };
   creditLimit: CreditLimit;
+  /** Course codes an advisor has waived the prerequisites for (Sprint 7). */
+  waived?: string[];
 }
 
 const label = (s: Section) => `${s.courseCode} §${s.sectionNumber}`;
@@ -51,7 +53,8 @@ function initialSeats(courses: Course[]): Record<string, SeatAvailability> {
  * Client-side owner of the planning session: staged sections, live seat
  * counts, and every rule evaluation the sidebar, grid and plan panel render.
  */
-export function RegistrationWorkspace({ profile, transcript, courses, departments, term, creditLimit }: RegistrationWorkspaceProps) {
+export function RegistrationWorkspace({ profile, transcript, courses, departments, term, creditLimit, waived = [] }: RegistrationWorkspaceProps) {
+  const waivedSet = useMemo(() => new Set(waived), [waived]);
   const { stagedIds, setStagedIds, hydrated: planHydrated } = useStagedSections(`sdu:plan:${profile.studentId}:${term.code}`);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
@@ -184,8 +187,8 @@ export function RegistrationWorkspace({ profile, transcript, courses, department
   }, [stagedSet, sectionsById]);
 
   const ctx = useMemo<SelectionContext>(
-    () => ({ coursesByCode, passed, creditLimit: creditLimit.max, selected }),
-    [coursesByCode, passed, creditLimit.max, selected],
+    () => ({ coursesByCode, passed, waived: waivedSet, creditLimit: creditLimit.max, selected }),
+    [coursesByCode, passed, waivedSet, creditLimit.max, selected],
   );
   const summary = useMemo(() => summarizeSelection(ctx), [ctx]);
   const conflictIds = useMemo(() => conflictingSectionIds(summary.conflicts), [summary.conflicts]);
@@ -472,6 +475,7 @@ export function RegistrationWorkspace({ profile, transcript, courses, department
           departments={departments}
           passed={passed}
           failed={failed}
+          waived={waivedSet}
           stagedIds={stagedSet}
           flashIds={flashIds}
           evaluate={evaluate}
@@ -486,6 +490,7 @@ export function RegistrationWorkspace({ profile, transcript, courses, department
             courses={liveCourses}
             passed={passed}
             failed={failed}
+            waived={waivedSet}
             profile={{
               fullName: profile.fullName,
               program: profile.program.name,

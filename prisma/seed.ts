@@ -28,6 +28,13 @@ async function main() {
       const result = await syncStudent(db, sdu, student.profile.student_id);
       console.log(`  student ${result.studentId}: ${result.transcriptEntries} transcript entries`);
     }
+    // Advisors are seeded from student profiles; add a registrar for Sprint 7.
+    const registrar = await db.staffMember.upsert({
+      where: { sduStaffId: "STF-9001" },
+      create: { sduStaffId: "STF-9001", email: "registrar@sdu.edu.kz", fullName: "Registrar Office", role: "REGISTRAR" },
+      update: { role: "REGISTRAR" },
+    });
+    console.log(`  registrar: ${registrar.sduStaffId}`);
   }
 
   await db.$disconnect();

@@ -22,7 +22,14 @@ export const POST = withSession(async (request, session) => {
     db.student.findUnique({ where: { sduStudentId: session.studentId }, select: { id: true } }),
     db.section.findUnique({
       where: { sduSectionId: parsed.data.sectionId },
-      select: { id: true, sectionNumber: true, totalCapacity: true, enrolledCount: true, course: { select: { code: true } } },
+      select: {
+        id: true,
+        sectionNumber: true,
+        totalCapacity: true,
+        enrolledCount: true,
+        waitlistCount: true,
+        course: { select: { code: true } },
+      },
     }),
   ]);
   if (!student || !section) return jsonError(404, "NOT_FOUND", "Student or section not found.");
@@ -30,20 +37,25 @@ export const POST = withSession(async (request, session) => {
     return jsonError(409, "NOT_FULL", "This section still has open seats — register directly.");
   }
 
-  const active = await db.waitlistEntry.count({ where: { sectionId: section.id, status: "ACTIVE" } });
+  // Real queue place: behind everyone already waiting (the mirrored
+  // waitlistCount) and any other app students already in the queue.
+  const ahead = await db.waitlistEntry.count({
+    where: { sectionId: section.id, status: "ACTIVE", studentId: { not: student.id } },
+  });
+  const position = section.waitlistCount + ahead + 1;
   const label = `${section.course.code} §${section.sectionNumber}`;
   const entry = await db.waitlistEntry.upsert({
     where: { studentId_sectionId: { studentId: student.id, sectionId: section.id } },
     create: {
       studentId: student.id,
       sectionId: section.id,
-      position: active + 1,
+      position,
       status: "ACTIVE",
       autoEnroll: true,
       studentNo: session.studentId,
       course: label,
     },
-    update: { status: "ACTIVE", studentNo: session.studentId, course: label },
+    update: { status: "ACTIVE", position, studentNo: session.studentId, course: label },
     select: { position: true },
   });
   return NextResponse.json({ ok: true, position: entry.position, course: label });

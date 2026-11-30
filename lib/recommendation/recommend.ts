@@ -39,7 +39,10 @@ export function recommendCourses(
 
   for (const course of courses) {
     if (passed.has(course.code)) continue;
-    const prereq = evaluatePrerequisites(course.prerequisites, passed, waived);
+    // An advisor override waives this course's prerequisites entirely.
+    const prereq = waived.has(course.code)
+      ? { satisfied: true, missing: [] as string[][] }
+      : evaluatePrerequisites(course.prerequisites, passed);
     const unlocks = unlockCount.get(course.code) ?? 0;
     const retake = failed.has(course.code);
 

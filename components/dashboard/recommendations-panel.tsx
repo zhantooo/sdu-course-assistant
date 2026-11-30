@@ -22,13 +22,14 @@ interface RecommendationsPanelProps {
   courses: Course[];
   passed: ReadonlySet<string>;
   failed: ReadonlySet<string>;
+  waived: ReadonlySet<string>;
   profile: RecProfile;
   stagedCourseCodes: ReadonlySet<string>;
   onAdd?: (course: Course) => void;
 }
 
-export function RecommendationsPanel({ courses, passed, failed, profile, stagedCourseCodes, onAdd }: RecommendationsPanelProps) {
-  const { eligible } = useMemo(() => recommendCourses(courses, passed, failed), [courses, passed, failed]);
+export function RecommendationsPanel({ courses, passed, failed, waived, profile, stagedCourseCodes, onAdd }: RecommendationsPanelProps) {
+  const { eligible } = useMemo(() => recommendCourses(courses, passed, failed, waived), [courses, passed, failed, waived]);
   const top = useMemo(() => eligible.slice(0, 8), [eligible]);
 
   // A balanced term: fill up to the credit limit with the top picks.

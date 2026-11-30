@@ -18,6 +18,12 @@ export interface DemoStudent {
   year: number;
 }
 
+export interface DemoStaff {
+  id: string;
+  name: string;
+  role: string;
+}
+
 /** Local format checks so the student gets an instant, specific reason. */
 function validateCredentials(username: string, password: string): string | null {
   const u = username.trim();
@@ -28,7 +34,7 @@ function validateCredentials(username: string, password: string): string | null 
   return null;
 }
 
-export function SduLoginForm({ demoStudents = [] }: { demoStudents?: DemoStudent[] }) {
+export function SduLoginForm({ demoStudents = [], demoStaff = [] }: { demoStudents?: DemoStudent[]; demoStaff?: DemoStaff[] }) {
   const [step, setStep] = useState<Step>("credentials");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -173,6 +179,26 @@ export function SduLoginForm({ demoStudents = [] }: { demoStudents?: DemoStudent
                   </a>
                 ))}
               </div>
+
+              {demoStaff.length > 0 && (
+                <div className="mt-3">
+                  <p className="mb-2 text-xs font-medium text-zinc-400">Staff</p>
+                  <div className="space-y-1.5">
+                    {demoStaff.map((s) => (
+                      <a
+                        key={s.id}
+                        href={`/api/auth/staff-login?staff_id=${s.id}`}
+                        className="flex items-center justify-between rounded-lg border border-zinc-200 px-3 py-2 text-[13px] transition-colors hover:border-zinc-300 hover:bg-zinc-50"
+                      >
+                        <span className="text-zinc-700">
+                          {s.name} · {s.role}
+                        </span>
+                        <ArrowRight className="size-3.5 text-zinc-400" aria-hidden />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </form>

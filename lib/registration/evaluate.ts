@@ -59,7 +59,10 @@ export function evaluateCandidate(section: Section, ctx: SelectionContext): Cand
   }
 
   if (course) {
-    const prereq = evaluatePrerequisites(course.prerequisites, ctx.passed, ctx.waived);
+    // An advisor override (ctx.waived holds the course code) skips the prereq check.
+    const prereq = ctx.waived?.has(section.courseCode)
+      ? { satisfied: true, missing: [] as string[][] }
+      : evaluatePrerequisites(course.prerequisites, ctx.passed);
     if (!prereq.satisfied) {
       blockers.push({
         code: "PREREQUISITES_MISSING",

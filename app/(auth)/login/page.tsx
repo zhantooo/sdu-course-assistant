@@ -14,6 +14,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     env.SDU_API_MODE === "mock"
       ? MOCK_STUDENTS.map((s) => ({ id: s.profile.student_id, name: s.profile.full_name, year: s.profile.study_year }))
       : [];
+  const demoStaff =
+    env.SDU_API_MODE === "mock"
+      ? [
+          { id: "STF-2041", name: "Dr. Daniyar Seitkali", role: "Advisor" },
+          { id: "STF-9001", name: "Registrar Office", role: "Registrar" },
+        ]
+      : [];
 
   return (
     <main className="flex min-h-dvh items-center justify-center px-5 py-10">
@@ -39,7 +46,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </p>
         )}
 
-        <SduLoginForm demoStudents={demoStudents} />
+        <SduLoginForm demoStudents={demoStudents} demoStaff={demoStaff} />
 
         <p className="mt-6 text-center text-xs text-zinc-400">
           Your password goes straight to SDU over a secure connection and is never stored.
