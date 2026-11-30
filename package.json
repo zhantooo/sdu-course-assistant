@@ -5,7 +5,7 @@
   "description": "Intelligent Course Registration Assistant for Suleyman Demirel University",
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && next build",
+    "build": "prisma generate && bash scripts/vercel-db.sh && next build",
     "postinstall": "prisma generate",
     "start": "next start",
     "typecheck": "tsc --noEmit",

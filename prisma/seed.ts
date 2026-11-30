@@ -15,6 +15,15 @@ import { createSduApi } from "@/services/sduApi";
 async function main() {
   const env = getEnv();
   const db = getDb();
+
+  // On a deploy the seed runs during the build; only populate an empty database
+  // so a redeploy never resets live demo state. FORCE_SEED=1 overrides.
+  if (!process.env.FORCE_SEED && (await db.course.count()) > 0) {
+    console.log("Database already seeded — skipping (set FORCE_SEED=1 to reseed).");
+    await db.$disconnect();
+    return;
+  }
+
   const sdu = createSduApi({ ...env, SDU_MOCK_LATENCY_MS: 0, SDU_MOCK_SEAT_DRIFT: false });
 
   console.log(`Seeding from SDU (${sdu.mode} mode), term ${env.SDU_CURRENT_TERM}`);
