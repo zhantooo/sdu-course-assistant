@@ -85,14 +85,23 @@ export function DegreeProgressView({ profile, progress }: { profile: StudentProf
 
   return (
     <div className="mx-auto max-w-[920px] space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">Degree progress</h1>
           <p className="mt-0.5 text-sm text-zinc-500">
             {profile.program.name} · {profile.faculty}
           </p>
+          <p className="mt-0.5 text-xs text-zinc-400">How far you are from graduating — from your transcript and credits.</p>
         </div>
-        <Badge tone={standing.tone}>{standing.label}</Badge>
+        <div className="flex items-center gap-2">
+          <Badge tone={standing.tone}>{standing.label}</Badge>
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-[13px] font-medium text-zinc-700 shadow-xs transition-colors hover:border-zinc-300 hover:bg-zinc-50"
+          >
+            <CalendarRange className="size-4" aria-hidden /> Plan next term
+          </Link>
+        </div>
       </div>
 
       {/* Headline */}

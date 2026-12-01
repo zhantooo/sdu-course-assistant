@@ -1,7 +1,8 @@
 "use client";
 
-import { Bot, Check, ChevronDown, Loader2, Plus, Send, Sparkles, X } from "lucide-react";
+import { Bot, Check, ChevronDown, Loader2, Plus, RotateCcw, Send, Sparkles, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { useHasChatted } from "@/components/dashboard/use-has-chatted";
 import { useStagedSections } from "@/components/dashboard/use-staged-sections";
 import { cn } from "@/lib/utils";
@@ -10,6 +11,8 @@ interface Message {
   role: "user" | "assistant";
   text: string;
 }
+
+// (chat panel: markdown-rendered replies, header controls, focus/Escape)
 
 /** A course the assistant named that the student can add straight to their plan. */
 interface CatalogCourse {
@@ -28,6 +31,115 @@ const SUGGESTIONS = [
 const COURSE_CODE = /\b[A-Z]{2,4}\s?\d{3}\b/g;
 const norm = (code: string) => code.replace(/\s+/g, "").toUpperCase();
 
+/** Inline **bold** and `code` within one line of assistant text. */
+function formatInline(text: string): ReactNode[] {
+  const nodes: ReactNode[] = [];
+  const re = /\*\*([^*]+)\*\*|`([^`]+)`/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  let key = 0;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) nodes.push(text.slice(last, m.index));
+    if (m[1] !== undefined) {
+      nodes.push(
+        <strong key={key++} className="font-semibold text-zinc-900">
+          {m[1]}
+        </strong>,
+      );
+    } else if (m[2] !== undefined) {
+      nodes.push(
+        <code key={key++} className="rounded bg-zinc-200/70 px-1 py-0.5 font-mono text-[12px]">
+          {m[2]}
+        </code>,
+      );
+    }
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) nodes.push(text.slice(last));
+  return nodes;
+}
+
+/**
+ * Minimal Markdown renderer for assistant replies — headings, bullet/numbered
+ * lists, bold and inline code — so answers read as formatted text instead of
+ * raw asterisks. Deliberately tiny (no dependency); the model only emits these.
+ */
+function RichText({ text }: { text: string }) {
+  const lines = text.split("\n");
+  const blocks: ReactNode[] = [];
+  let i = 0;
+  let key = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (line.trim() === "") {
+      i++;
+      continue;
+    }
+    const heading = line.match(/^\s*#{1,6}\s+(.*)$/);
+    if (heading) {
+      blocks.push(
+        <p key={key++} className="font-semibold text-zinc-900">
+          {formatInline(heading[1])}
+        </p>,
+      );
+      i++;
+      continue;
+    }
+    if (/^\s*[-*•]\s+/.test(line)) {
+      const items: string[] = [];
+      while (i < lines.length && /^\s*[-*•]\s+/.test(lines[i])) {
+        items.push(lines[i].replace(/^\s*[-*•]\s+/, ""));
+        i++;
+      }
+      blocks.push(
+        <ul key={key++} className="list-disc space-y-0.5 pl-4.5">
+          {items.map((it, j) => (
+            <li key={j}>{formatInline(it)}</li>
+          ))}
+        </ul>,
+      );
+      continue;
+    }
+    if (/^\s*\d+\.\s+/.test(line)) {
+      const items: string[] = [];
+      while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+        items.push(lines[i].replace(/^\s*\d+\.\s+/, ""));
+        i++;
+      }
+      blocks.push(
+        <ol key={key++} className="list-decimal space-y-0.5 pl-4.5">
+          {items.map((it, j) => (
+            <li key={j}>{formatInline(it)}</li>
+          ))}
+        </ol>,
+      );
+      continue;
+    }
+    const para: string[] = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() !== "" &&
+      !/^\s*[-*•]\s+/.test(lines[i]) &&
+      !/^\s*\d+\.\s+/.test(lines[i]) &&
+      !/^\s*#{1,6}\s+/.test(lines[i])
+    ) {
+      para.push(lines[i]);
+      i++;
+    }
+    blocks.push(
+      <p key={key++}>
+        {para.map((p, j) => (
+          <span key={j}>
+            {j > 0 && <br />}
+            {formatInline(p)}
+          </span>
+        ))}
+      </p>,
+    );
+  }
+  return <div className="space-y-2">{blocks}</div>;
+}
+
 export function Assistant({ studentId, termCode }: { studentId: string; termCode: string }) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -37,6 +149,7 @@ export function Assistant({ studentId, termCode }: { studentId: string; termCode
   const [catalog, setCatalog] = useState<Map<string, CatalogCourse>>(new Map());
   const [collapsed, setCollapsed] = useState<Set<number>>(new Set());
   const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const { stagedIds, setStagedIds } = useStagedSections(`sdu:plan:${studentId}:${termCode}`);
   const stagedSet = useMemo(() => new Set(stagedIds), [stagedIds]);
@@ -69,6 +182,25 @@ export function Assistant({ studentId, termCode }: { studentId: string; termCode
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, busy]);
+
+  // When the panel opens, focus the input and let Escape close it.
+  useEffect(() => {
+    if (!open) return;
+    inputRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  function newChat() {
+    setMessages([]);
+    setCollapsed(new Set());
+    setError(null);
+    setInput("");
+    inputRef.current?.focus();
+  }
 
   /** Courses named in a reply that we can actually offer to add (deduped, in order). */
   function pickCourses(text: string): CatalogCourse[] {
@@ -142,32 +274,66 @@ export function Assistant({ studentId, termCode }: { studentId: string; termCode
       </button>
 
       {open && (
-        <div data-no-print className="fixed right-5 bottom-22 z-50 flex h-[min(560px,calc(100dvh-8rem))] w-[min(380px,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-lg animate-in slide-in-from-bottom-2 fade-in-0 duration-200">
+        <div
+          data-no-print
+          role="dialog"
+          aria-label="Course assistant"
+          className="fixed right-5 bottom-22 z-50 flex h-[min(560px,calc(100dvh-8rem))] w-[min(380px,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-lg animate-in slide-in-from-bottom-2 fade-in-0 duration-200"
+        >
           <header className="flex items-center gap-2.5 border-b border-zinc-100 px-4 py-3">
-            <span className="grid size-8 place-items-center rounded-lg bg-accent-soft text-accent-fg">
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-fg">
               <Bot className="size-4" />
             </span>
-            <div className="leading-tight">
+            <div className="min-w-0 leading-tight">
               <p className="text-[13px] font-semibold text-zinc-900">Course Assistant</p>
               <p className="text-[11px] text-zinc-400">Grounded in your SDU record</p>
+            </div>
+            <div className="ml-auto flex items-center gap-0.5">
+              {messages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={newChat}
+                  title="New chat"
+                  aria-label="Start a new chat"
+                  className="grid size-7 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700"
+                >
+                  <RotateCcw className="size-4" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                title="Close"
+                aria-label="Close assistant"
+                className="grid size-7 place-items-center rounded-lg text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700"
+              >
+                <X className="size-4" />
+              </button>
             </div>
           </header>
 
           <div ref={scrollRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 scrollbar-thin">
             {messages.length === 0 && (
               <div className="space-y-3">
-                <p className="text-[13px] text-zinc-500">
-                  Ask me about your degree progress, prerequisites, or what to take next — I&apos;ll suggest courses you
-                  can add to your plan in one tap.
-                </p>
+                <div className="flex gap-2">
+                  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-fg">
+                    <Bot className="size-3.5" aria-hidden />
+                  </span>
+                  <p className="rounded-2xl rounded-tl-sm bg-zinc-100 px-3.5 py-2 text-[13px] leading-relaxed text-zinc-700">
+                    Hi! Ask me about your degree progress, prerequisites, or what to take next — I&apos;ll suggest
+                    courses you can add to your plan in one tap.
+                  </p>
+                </div>
+                <p className="px-1 text-[11px] font-medium tracking-wide text-zinc-400 uppercase">Try asking</p>
                 <div className="space-y-1.5">
                   {SUGGESTIONS.map((s) => (
                     <button
                       key={s}
                       type="button"
                       onClick={() => send(s)}
-                      className="block w-full rounded-lg border border-zinc-200 px-3 py-2 text-left text-[13px] text-zinc-700 transition-colors hover:border-accent/40 hover:bg-accent-soft/40"
+                      className="flex w-full items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2 text-left text-[13px] text-zinc-700 transition-colors hover:border-accent/40 hover:bg-accent-soft/40"
                     >
+                      <Sparkles className="size-3.5 shrink-0 text-accent/70" aria-hidden />
                       {s}
                     </button>
                   ))}
@@ -178,16 +344,24 @@ export function Assistant({ studentId, termCode }: { studentId: string; termCode
             {messages.map((m, i) => {
               const courses = m.role === "assistant" ? pickCourses(m.text) : [];
               const isCollapsed = collapsed.has(i);
-              return (
-                <div key={i} className={cn("flex flex-col gap-2", m.role === "user" ? "items-end" : "items-start")}>
-                  <div
-                    className={cn(
-                      "max-w-[85%] rounded-2xl px-3.5 py-2 text-[13px] leading-relaxed whitespace-pre-wrap",
-                      m.role === "user" ? "bg-accent text-white" : "bg-zinc-100 text-zinc-800",
-                    )}
-                  >
-                    {m.text}
+              if (m.role === "user") {
+                return (
+                  <div key={i} className="flex flex-col items-end gap-2">
+                    <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-accent px-3.5 py-2 text-[13px] leading-relaxed whitespace-pre-wrap text-white">
+                      {m.text}
+                    </div>
                   </div>
+                );
+              }
+              return (
+                <div key={i} className="flex gap-2">
+                  <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-fg">
+                    <Bot className="size-3.5" aria-hidden />
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+                    <div className="max-w-full rounded-2xl rounded-tl-sm bg-zinc-100 px-3.5 py-2 text-[13px] leading-relaxed text-zinc-800">
+                      <RichText text={m.text} />
+                    </div>
 
                   {courses.length > 0 && (
                     <div className="w-full overflow-hidden rounded-xl border border-zinc-200 bg-white">
@@ -245,6 +419,7 @@ export function Assistant({ studentId, termCode }: { studentId: string; termCode
                       )}
                     </div>
                   )}
+                  </div>
                 </div>
               );
             })}
@@ -268,6 +443,7 @@ export function Assistant({ studentId, termCode }: { studentId: string; termCode
             className="flex items-center gap-2 border-t border-zinc-100 p-3"
           >
             <input
+              ref={inputRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask anything…"

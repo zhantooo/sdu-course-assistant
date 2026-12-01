@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, ArrowLeft, CalendarX, CheckCircle2, Printer } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CalendarX, CheckCircle2, FileText, Printer } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { assignCourseColors } from "@/components/dashboard/course-colors";
@@ -103,6 +103,22 @@ export function PrintablePlan({ profile, termCode, termLabel, courses, creditLim
         >
           <Printer className="size-4" aria-hidden /> Print / Save as PDF
         </button>
+      </div>
+
+      {/* What this page is — on screen only, so the printout stays clean. */}
+      <div
+        data-no-print
+        className="flex items-start gap-2 rounded-xl border border-accent/25 bg-accent-soft/40 px-4 py-2.5 text-[13px] text-accent-fg print:hidden"
+      >
+        <FileText className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <span>
+          This is a <span className="font-semibold">print preview</span> of your plan — a clean copy to keep, share with your
+          advisor, or bring to registration. Use <span className="font-semibold">Print / Save as PDF</span>, or go{" "}
+          <Link href="/dashboard" className="font-semibold underline underline-offset-2 hover:text-accent">
+            back to the planner
+          </Link>{" "}
+          to change it.
+        </span>
       </div>
 
       {/* Printable sheet */}
