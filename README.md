@@ -96,10 +96,12 @@ sdu-course-assistant/
 |---|---|
 | 4 | `lib/recommendation/` (scoring against `DegreeRequirement`), `app/api/recommendations/route.ts`, recommendation rail in the sidebar |
 | 5 | `app/api/plan/route.ts` (moves the plan from localStorage to `StagedSelection`), `app/api/registration/submit/route.ts` (wraps `sdu.batchSubmit` and records a `RegistrationBatch`), `app/api/waitlist/route.ts`, a submit bar in `PlanPanel` |
-| 6 | `components/chat/` floating assistant + `app/api/chat/route.ts` (grounded in catalog and plan data), `app/(advisor)/reviews/…` plus `app/api/advisor/reviews/…` (`ScheduleReview`) |
-| 7 | `app/(admin)/capacity/…` + `app/api/admin/sections/[id]/capacity` (`CapacityChange`, pushed to SDU), `app/api/advisor/overrides` (`PrerequisiteOverride`, fed into `evaluatePrerequisites(…, waived)`) |
+| 6 | `components/chat/` floating assistant + `app/api/chat/route.ts` (grounded in catalog and plan data); **Degree Progress** (`app/(app)/progress`, `lib/registration/progress.ts`) — credits, GPA and a by-level breakdown toward graduation |
+| 7 | **Printable registration plan** (`app/(app)/plan` + the `@media print` rules in `app/globals.css`) — weekly grid and course list, one-click Print / Save-as-PDF |
 
-Roles: the session type currently has only `STUDENT`. Sprints 6 and 7 add `ADVISOR` and `REGISTRAR` claims from CAS attributes. They map to `StaffMember.role` and get their own route groups guarded in `proxy.ts`.
+See [`docs/user-stories.md`](docs/user-stories.md) for the Sprint 6–7 student stories (titles + acceptance criteria). The Advisor and Registrar consoles (`app/(staff)/…`, `ScheduleReview`, `PrerequisiteOverride`, `CapacityChange`) also exist in the repo but are kept out of the student-facing demo; reach them directly via `/api/auth/staff-login?staff_id=STF-2041` (advisor) or `STF-9001` (registrar).
+
+Roles: the session type carries `STUDENT`, `ADVISOR` and `REGISTRAR`. Staff roles map to `StaffMember.role` and get their own route group guarded in `proxy.ts`.
 
 ---
 

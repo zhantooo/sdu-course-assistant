@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, CircleSlash, ListChecks, Loader2, Trash2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleSlash, ListChecks, Loader2, Printer, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -51,9 +52,18 @@ export function PlanPanel({
         <CardTitle className="flex items-center gap-2">
           <ListChecks className="size-4 text-zinc-400" aria-hidden /> Your plan
         </CardTitle>
-        <span className="tnum text-xs text-zinc-400">
-          {sections.length} {sections.length === 1 ? "section" : "sections"}
-        </span>
+        <div className="flex items-center gap-3">
+          <span className="tnum text-xs text-zinc-400">
+            {sections.length} {sections.length === 1 ? "section" : "sections"}
+          </span>
+          <Link
+            href="/plan"
+            target="_blank"
+            className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 transition-colors hover:text-accent"
+          >
+            <Printer className="size-3.5" aria-hidden /> Print
+          </Link>
+        </div>
       </CardHeader>
 
       <CardContent className="space-y-4">

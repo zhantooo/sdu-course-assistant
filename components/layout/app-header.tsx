@@ -20,7 +20,7 @@ function initials(name: string) {
 
 export function AppHeader({ studentName, studentId, termName, mockMode }: AppHeaderProps) {
   return (
-    <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white/80 backdrop-blur-md">
+    <header data-no-print className="sticky top-0 z-40 border-b border-zinc-200 bg-white/80 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-2 px-4 sm:gap-4">
         <Link href="/dashboard" className="flex shrink-0 items-center gap-2.5">
           <span className="grid size-7 place-items-center rounded-md bg-zinc-900 font-mono text-[11px] font-bold text-white">

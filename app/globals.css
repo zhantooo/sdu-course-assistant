@@ -76,3 +76,21 @@
   scrollbar-width: thin;
   scrollbar-color: var(--color-zinc-300) transparent;
 }
+
+/*
+ * Print — used by the "Print / Save as PDF" plan sheet (/plan). Hide the app
+ * chrome (header, assistant, any element tagged data-no-print) and let the
+ * sheet use the full page.
+ */
+@media print {
+  [data-no-print] {
+    display: none !important;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  body {
+    background: #fff !important;
+  }
+}

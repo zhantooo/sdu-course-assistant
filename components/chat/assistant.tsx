@@ -133,6 +133,7 @@ export function Assistant({ studentId, termCode }: { studentId: string; termCode
     <>
       <button
         type="button"
+        data-no-print
         aria-label={open ? "Close assistant" : "Open assistant"}
         onClick={() => setOpen((v) => !v)}
         className="fixed right-5 bottom-5 z-50 grid size-13 place-items-center rounded-full bg-accent text-white shadow-lg transition-transform hover:scale-105 active:scale-95"
@@ -141,7 +142,7 @@ export function Assistant({ studentId, termCode }: { studentId: string; termCode
       </button>
 
       {open && (
-        <div className="fixed right-5 bottom-22 z-50 flex h-[min(560px,calc(100dvh-8rem))] w-[min(380px,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-lg animate-in slide-in-from-bottom-2 fade-in-0 duration-200">
+        <div data-no-print className="fixed right-5 bottom-22 z-50 flex h-[min(560px,calc(100dvh-8rem))] w-[min(380px,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-lg animate-in slide-in-from-bottom-2 fade-in-0 duration-200">
           <header className="flex items-center gap-2.5 border-b border-zinc-100 px-4 py-3">
             <span className="grid size-8 place-items-center rounded-lg bg-accent-soft text-accent-fg">
               <Bot className="size-4" />
