@@ -51,7 +51,7 @@ export function StatStrip({ profile, summary, creditLimit, seatStatus, seatsUpda
           <div className="h-full rounded-full bg-zinc-900" style={{ width: `${Math.min(progress, 1) * 100}%` }} />
         </div>
         <Link
-          href="/transcript"
+          href="/progress"
           className="mt-2 inline-flex items-center gap-0.5 text-xs font-medium text-zinc-500 transition-colors hover:text-zinc-900"
         >
           {Math.round(progress * 100)}% · Year {profile.studyYear}

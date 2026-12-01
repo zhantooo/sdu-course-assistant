@@ -486,23 +486,6 @@ export function RegistrationWorkspace({ profile, transcript, courses, department
         />
 
         <div className="min-w-0 space-y-6">
-          <RecommendationsPanel
-            courses={liveCourses}
-            passed={passed}
-            failed={failed}
-            waived={waivedSet}
-            profile={{
-              fullName: profile.fullName,
-              program: profile.program.name,
-              gpa: profile.gpa,
-              completedCredits: profile.completedCredits,
-              requiredCredits: profile.requiredCredits,
-              creditLimit: creditLimit.max,
-            }}
-            stagedCourseCodes={stagedCourseCodes}
-            onAdd={addCourse}
-          />
-
           <Card className="overflow-hidden">
             <CardHeader className="flex-wrap gap-y-2">
               <CardTitle className="flex items-center gap-2">
@@ -589,6 +572,23 @@ export function RegistrationWorkspace({ profile, transcript, courses, department
               </CardContent>
             </Card>
           )}
+
+          <RecommendationsPanel
+            courses={liveCourses}
+            passed={passed}
+            failed={failed}
+            waived={waivedSet}
+            profile={{
+              fullName: profile.fullName,
+              program: profile.program.name,
+              gpa: profile.gpa,
+              completedCredits: profile.completedCredits,
+              requiredCredits: profile.requiredCredits,
+              creditLimit: creditLimit.max,
+            }}
+            stagedCourseCodes={stagedCourseCodes}
+            onAdd={addCourse}
+          />
         </div>
       </div>
 

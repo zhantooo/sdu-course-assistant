@@ -52,18 +52,9 @@ export function PlanPanel({
         <CardTitle className="flex items-center gap-2">
           <ListChecks className="size-4 text-zinc-400" aria-hidden /> Your plan
         </CardTitle>
-        <div className="flex items-center gap-3">
-          <span className="tnum text-xs text-zinc-400">
-            {sections.length} {sections.length === 1 ? "section" : "sections"}
-          </span>
-          <Link
-            href="/plan"
-            target="_blank"
-            className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 transition-colors hover:text-accent"
-          >
-            <Printer className="size-3.5" aria-hidden /> Print
-          </Link>
-        </div>
+        <span className="tnum text-xs text-zinc-400">
+          {sections.length} {sections.length === 1 ? "section" : "sections"}
+        </span>
       </CardHeader>
 
       <CardContent className="space-y-4">
@@ -171,39 +162,49 @@ export function PlanPanel({
           </ul>
         )}
 
-        {sections.length > 0 &&
-          (registered ? (
-            <div className="flex items-center gap-2 rounded-lg bg-accent-soft px-3 py-2.5 text-[13px] font-medium text-accent-fg">
-              <CheckCircle2 className="size-4 shrink-0" aria-hidden /> Registration submitted for {sections.length}{" "}
-              {sections.length === 1 ? "course" : "courses"}.
-            </div>
-          ) : (
-            <div className="space-y-2 border-t border-zinc-100 pt-3">
-              <p className="text-[11px] text-zinc-400">
-                Your picks are held as reservations. Confirm to submit them for registration.
-              </p>
-              <Button
-                variant="primary"
-                size="lg"
-                className="w-full"
-                disabled={blocked || submitting}
-                aria-disabled={blocked || undefined}
-                title={
-                  summary.conflicts.length > 0
-                    ? "Resolve the time conflict first"
-                    : summary.overLimit
-                      ? "You are over the credit limit"
-                      : fullStaged.length > 0
-                        ? "A reserved section is full"
-                        : undefined
-                }
-                onClick={onConfirmRegister}
-              >
-                {submitting ? <Loader2 className="animate-spin" aria-hidden /> : <CheckCircle2 aria-hidden />}
-                {submitting ? "Submitting…" : `Confirm registration · ${sections.length}`}
-              </Button>
-            </div>
-          ))}
+        {sections.length > 0 && (
+          <div className="space-y-2 border-t border-zinc-100 pt-3">
+            {registered ? (
+              <div className="flex items-center gap-2 rounded-lg bg-accent-soft px-3 py-2.5 text-[13px] font-medium text-accent-fg">
+                <CheckCircle2 className="size-4 shrink-0" aria-hidden /> Registration submitted for {sections.length}{" "}
+                {sections.length === 1 ? "course" : "courses"}.
+              </div>
+            ) : (
+              <>
+                <p className="text-[11px] text-zinc-400">
+                  Your picks are held as reservations. Confirm to submit them for registration.
+                </p>
+                <Button
+                  variant="primary"
+                  size="lg"
+                  className="w-full"
+                  disabled={blocked || submitting}
+                  aria-disabled={blocked || undefined}
+                  title={
+                    summary.conflicts.length > 0
+                      ? "Resolve the time conflict first"
+                      : summary.overLimit
+                        ? "You are over the credit limit"
+                        : fullStaged.length > 0
+                          ? "A reserved section is full"
+                          : undefined
+                  }
+                  onClick={onConfirmRegister}
+                >
+                  {submitting ? <Loader2 className="animate-spin" aria-hidden /> : <CheckCircle2 aria-hidden />}
+                  {submitting ? "Submitting…" : `Confirm registration · ${sections.length}`}
+                </Button>
+              </>
+            )}
+
+            {/* Always offer an unmistakable way to print/share the plan. */}
+            <Button asChild variant="outline" size="lg" className="w-full">
+              <Link href="/plan" target="_blank" title="Open a clean, printable schedule — then Print or Save as PDF">
+                <Printer aria-hidden /> Print / Save as PDF
+              </Link>
+            </Button>
+          </div>
+        )}
       </CardContent>
     </Card>
   );
