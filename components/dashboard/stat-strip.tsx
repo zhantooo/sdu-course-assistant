@@ -70,7 +70,7 @@ export function StatStrip({ profile, summary, creditLimit, seatStatus, seatsUpda
         )}
       </Tile>
 
-      <Tile label="Term load">
+      <Tile label="Credit load">
         <p className="tnum mt-1.5 font-mono text-[22px] font-semibold">
           <span className={summary.overLimit ? "text-red-600" : "text-zinc-900"}>{summary.credits}</span>
           <span className="text-sm font-normal text-zinc-400"> / {summary.creditLimit}</span>

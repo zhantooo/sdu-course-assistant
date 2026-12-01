@@ -452,14 +452,31 @@ export function RegistrationWorkspace({ profile, transcript, courses, department
       <StatStrip profile={profile} summary={summary} creditLimit={creditLimit} seatStatus={seatStatus} seatsUpdatedAt={updatedAt} />
 
       {selected.length === 0 && hasSections && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/30 bg-accent-soft/40 px-4 py-3">
-          <p className="flex items-center gap-2 text-[13px] font-medium text-accent-fg">
-            <Sparkles className="size-4 shrink-0" aria-hidden />
-            New term — not sure where to start? Build a balanced, conflict-free semester within your credit limit in one click.
+        <div className="rounded-xl border border-accent/30 bg-accent-soft/40 p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 text-sm font-semibold text-accent-fg">
+                <Sparkles className="size-4 shrink-0" aria-hidden /> New term — here's how to plan it
+              </p>
+              <ol className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-accent-fg/90">
+                <li>
+                  <span className="font-semibold">1.</span> Add courses from the list on the left
+                </li>
+                <li>
+                  <span className="font-semibold">2.</span> Check your weekly timetable, fix any clashes
+                </li>
+                <li>
+                  <span className="font-semibold">3.</span> Confirm registration
+                </li>
+              </ol>
+            </div>
+            <Button variant="primary" size="sm" onClick={optimize} className="shrink-0 gap-1.5">
+              <Sparkles aria-hidden /> Optimize my semester
+            </Button>
+          </div>
+          <p className="mt-2.5 text-[11px] text-accent-fg/70">
+            “Optimize my semester” fills a balanced, conflict-free plan within your credit limit in one click — you can tweak it after.
           </p>
-          <Button variant="primary" size="sm" onClick={optimize} className="shrink-0 gap-1.5">
-            <Sparkles aria-hidden /> Optimize my semester
-          </Button>
         </div>
       )}
 

@@ -165,12 +165,13 @@ function SectionRow({
               reserved={staged}
               flash={flashIds.has(section.id)}
             />
-            {clash && (
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-red-600" title={reason}>
-                <AlertTriangle className="size-3" aria-hidden /> Time clash
-              </span>
-            )}
           </div>
+          {clash && (
+            <p className="mt-1 flex items-start gap-1 text-[11px] font-medium text-red-600">
+              <AlertTriangle className="mt-px size-3 shrink-0" aria-hidden />
+              <span>{reason ?? "Overlaps a course already in your plan."}</span>
+            </p>
+          )}
         </div>
 
         <Button
