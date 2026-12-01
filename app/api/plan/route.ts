@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { jsonError, withSession } from "@/lib/api/http";
-import { isDbEnabled } from "@/lib/data/db-source";
+import { isDbReady } from "@/lib/data/db-health";
 import { getDb } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 
@@ -18,7 +18,7 @@ const schema = z.object({ sectionIds: z.array(z.string()).max(30) });
 export const POST = withSession(async (request, session) => {
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return jsonError(400, "INVALID_REQUEST", "Send the staged section ids.");
-  if (!isDbEnabled()) return NextResponse.json({ ok: true, persisted: false });
+  if (!(await isDbReady())) return NextResponse.json({ ok: true, persisted: false });
 
   try {
     const db = getDb();

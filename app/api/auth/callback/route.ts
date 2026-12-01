@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { appOrigin } from "@/lib/api/http";
 import { createSessionToken, SESSION_COOKIE, sessionCookieOptions } from "@/lib/auth/token";
-import { dbGetSnapshot, isDbEnabled } from "@/lib/data/db-source";
+import { dbGetSnapshot } from "@/lib/data/db-source";
+import { isDbReady } from "@/lib/data/db-health";
 import { getSduApi, isSduApiError } from "@/services/sduApi";
 
 /**
@@ -22,7 +23,9 @@ export async function GET(request: NextRequest) {
 
   try {
     const { studentId } = await sdu.validateServiceTicket(ticket, serviceUrl);
-    const profile = isDbEnabled() ? (await dbGetSnapshot(studentId))?.profile : await sdu.getStudentProfile(studentId);
+    const profile = (await isDbReady())
+      ? ((await dbGetSnapshot(studentId))?.profile ?? (await sdu.getStudentProfile(studentId)))
+      : await sdu.getStudentProfile(studentId);
     if (!profile) return fail("invalid_credentials");
     if (profile.academicStatus === "SUSPENDED" || profile.academicStatus === "GRADUATED") {
       return fail("not_eligible");

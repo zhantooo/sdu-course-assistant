@@ -1,7 +1,8 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { closeSession, getSisClient } from "@/lib/auth/sis-store";
-import { dbGetCatalog, dbGetSnapshot, isDbEnabled } from "@/lib/data/db-source";
+import { dbGetCatalog, dbGetSnapshot } from "@/lib/data/db-source";
+import { isDbReady } from "@/lib/data/db-health";
 import { isSisSessionExpired } from "@/services/sdu/sis/client";
 import { curriculumToCatalog } from "@/services/sdu/sis/map";
 import { getSduApi } from "@/services/sduApi";
@@ -35,7 +36,7 @@ export const getStudentSnapshot = cache(async (studentId: string) => {
       onSisError(studentId, error);
     }
   }
-  if (isDbEnabled()) {
+  if (await isDbReady()) {
     const snapshot = await dbGetSnapshot(studentId);
     if (snapshot) return snapshot;
   }
@@ -53,7 +54,7 @@ export const getTermCatalog = cache(async (termCode: string, studentId?: string)
       onSisError(studentId, error);
     }
   }
-  if (isDbEnabled()) return dbGetCatalog(termCode);
+  if (await isDbReady()) return dbGetCatalog(termCode);
   const sdu = getSduApi();
   const [courses, departments] = await Promise.all([sdu.getCatalog(termCode), sdu.getDepartments()]);
   return { courses, departments };

@@ -4,13 +4,46 @@
  * rules engine the student side uses, so what an advisor sees matches exactly
  * what the student sees.
  */
-import { dbGetCatalog, dbGetSnapshot, isDbEnabled } from "@/lib/data/db-source";
+import { dbGetCatalog, dbGetSnapshot } from "@/lib/data/db-source";
+import { isDbReady } from "@/lib/data/db-health";
 import { getDb } from "@/lib/db";
 import type { Section } from "@/lib/domain/types";
 import { creditLimitFor } from "@/lib/registration/credits";
 import { passedCourseCodes } from "@/lib/registration/prerequisites";
 import { recommendCourses } from "@/lib/recommendation/recommend";
 import { findConflicts } from "@/lib/registration/schedule";
+import { MOCK_STUDENTS } from "@/services/sdu/fixtures";
+
+export type StaffRole = "ADVISOR" | "REGISTRAR";
+
+/**
+ * Demo staff directory used when the database is not ready (e.g. an unseeded
+ * deploy). Built from the same fixtures the seed uses, plus the registrar, so a
+ * staff member can still sign in and the console renders an empty-state rather
+ * than a 500.
+ */
+const DEMO_STAFF: Map<string, { fullName: string; role: StaffRole }> = (() => {
+  const map = new Map<string, { fullName: string; role: StaffRole }>();
+  for (const s of MOCK_STUDENTS) {
+    const a = s.profile.advisor;
+    if (a) map.set(a.staff_id, { fullName: a.full_name, role: "ADVISOR" });
+  }
+  map.set("STF-9001", { fullName: "Registrar Office", role: "REGISTRAR" });
+  return map;
+})();
+
+/** Resolve a staff id to a name + role, from the database when ready, else the demo directory. */
+export async function resolveStaff(staffId: string): Promise<{ fullName: string; role: StaffRole } | null> {
+  if (await isDbReady()) {
+    const staff = await getDb().staffMember.findUnique({
+      where: { sduStaffId: staffId },
+      select: { fullName: true, role: true },
+    });
+    if (!staff) return null;
+    return { fullName: staff.fullName, role: staff.role === "ADVISOR" ? "ADVISOR" : "REGISTRAR" };
+  }
+  return DEMO_STAFF.get(staffId) ?? null;
+}
 
 export interface AdviseeView {
   studentId: string;
@@ -29,7 +62,7 @@ export interface AdviseeView {
 
 /** Course codes an advisor has waived for this student (prerequisite overrides). */
 export async function dbGetWaived(sduStudentId: string): Promise<Set<string>> {
-  if (!isDbEnabled()) return new Set();
+  if (!(await isDbReady())) return new Set();
   const rows = await getDb().prerequisiteOverride.findMany({
     where: { student: { sduStudentId }, status: "ACTIVE" },
     select: { course: { select: { code: true } } },
@@ -38,13 +71,12 @@ export async function dbGetWaived(sduStudentId: string): Promise<Set<string>> {
 }
 
 export async function dbGetAdvisor(staffId: string) {
-  if (!isDbEnabled()) return null;
-  return getDb().staffMember.findUnique({ where: { sduStaffId: staffId }, select: { fullName: true, role: true } });
+  return resolveStaff(staffId);
 }
 
 /** The advisor's advisees with their plan flags and prerequisite-locked courses. */
 export async function dbGetAdvisees(staffId: string, termCode: string): Promise<AdviseeView[]> {
-  if (!isDbEnabled()) return [];
+  if (!(await isDbReady())) return [];
   const db = getDb();
   const staff = await db.staffMember.findUnique({ where: { sduStaffId: staffId }, select: { id: true } });
   if (!staff) return [];
@@ -145,7 +177,7 @@ export interface RegistrarSection {
 
 /** Every section for the term, fullest (and most-waitlisted) first. */
 export async function dbGetRegistrarSections(termCode: string): Promise<RegistrarSection[]> {
-  if (!isDbEnabled()) return [];
+  if (!(await isDbReady())) return [];
   const sections = await getDb().section.findMany({
     where: { term: { code: termCode } },
     select: {

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { withSession } from "@/lib/api/http";
-import { dbGetCatalog, dbGetSnapshot, isDbEnabled } from "@/lib/data/db-source";
+import { dbGetCatalog, dbGetSnapshot } from "@/lib/data/db-source";
+import { isDbReady } from "@/lib/data/db-health";
 import { getDb } from "@/lib/db";
 import type { Section } from "@/lib/domain/types";
 import { getEnv } from "@/lib/env";
@@ -19,7 +20,7 @@ import { canAutoEnroll } from "@/lib/registration/waitlist";
  * waiting. Safe to call on load and after every seat change.
  */
 export const POST = withSession(async (_request, session) => {
-  if (!isDbEnabled()) return NextResponse.json({ enrolled: [], entries: [] });
+  if (!(await isDbReady())) return NextResponse.json({ enrolled: [], entries: [] });
 
   const db = getDb();
   const termCode = getEnv().SDU_CURRENT_TERM;

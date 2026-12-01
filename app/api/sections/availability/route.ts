@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { withSession } from "@/lib/api/http";
-import { dbGetSeatAvailability, isDbEnabled } from "@/lib/data/db-source";
+import { dbGetSeatAvailability } from "@/lib/data/db-source";
+import { isDbReady } from "@/lib/data/db-health";
 import { getEnv } from "@/lib/env";
 import { getSduApi } from "@/services/sduApi";
 
@@ -11,7 +12,7 @@ import { getSduApi } from "@/services/sduApi";
 export const GET = withSession(async (request) => {
   const ids = request.nextUrl.searchParams.get("ids")?.split(",").filter(Boolean);
   const term = getEnv().SDU_CURRENT_TERM;
-  const sections = isDbEnabled()
+  const sections = (await isDbReady())
     ? await dbGetSeatAvailability(term, ids?.slice(0, 200))
     : await getSduApi().getSeatAvailability(term, ids?.slice(0, 200));
   return NextResponse.json(

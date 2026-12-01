@@ -1,28 +1,30 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { appOrigin } from "@/lib/api/http";
 import { createSessionToken, SESSION_COOKIE, sessionCookieOptions, type Role } from "@/lib/auth/token";
-import { isDbEnabled } from "@/lib/data/db-source";
-import { getDb } from "@/lib/db";
+import { resolveStaff } from "@/lib/data/staff-source";
 import { getSduApi } from "@/services/sduApi";
 
 /**
  * GET /api/auth/staff-login?staff_id=… — demo/mock-only staff sign-in.
- * Validates the staff id against the directory and issues a staff session
- * (advisor or registrar). Live mode would route staff through CAS as well.
+ * Validates the staff id against the directory (the database when ready, else
+ * the demo directory) and issues a staff session. Live mode would route staff
+ * through CAS as well.
  */
 export async function GET(request: NextRequest) {
   const origin = appOrigin(request);
   const fail = (reason: string) => NextResponse.redirect(new URL(`/login?error=${reason}`, origin));
 
-  if (getSduApi().mode !== "mock" || !isDbEnabled()) return fail("sso_unavailable");
+  if (getSduApi().mode !== "mock") return fail("sso_unavailable");
 
   const staffId = request.nextUrl.searchParams.get("staff_id")?.trim();
   if (!staffId) return fail("missing_staff_id");
 
-  const staff = await getDb().staffMember.findUnique({
-    where: { sduStaffId: staffId },
-    select: { fullName: true, role: true },
-  });
+  let staff: Awaited<ReturnType<typeof resolveStaff>>;
+  try {
+    staff = await resolveStaff(staffId);
+  } catch {
+    return fail("sso_unavailable");
+  }
   if (!staff) return fail("invalid_credentials");
 
   const role: Role = staff.role === "ADVISOR" ? "ADVISOR" : "REGISTRAR";

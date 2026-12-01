@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { jsonError, withSession } from "@/lib/api/http";
-import { isDbEnabled } from "@/lib/data/db-source";
+import { isDbReady } from "@/lib/data/db-health";
 import { getDb } from "@/lib/db";
 
 const schema = z.object({ sectionId: z.string() });
@@ -15,7 +15,7 @@ const schema = z.object({ sectionId: z.string() });
 export const POST = withSession(async (request, session) => {
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return jsonError(400, "INVALID_REQUEST", "Send the section id.");
-  if (!isDbEnabled()) return jsonError(503, "NO_DB", "The waitlist needs the database.");
+  if (!(await isDbReady())) return jsonError(503, "NO_DB", "The waitlist needs the database.");
 
   const db = getDb();
   const [student, section] = await Promise.all([

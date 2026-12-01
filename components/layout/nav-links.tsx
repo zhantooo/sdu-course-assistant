@@ -1,12 +1,13 @@
 "use client";
 
-import { CalendarRange, GraduationCap } from "lucide-react";
+import { CalendarRange, GraduationCap, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
   { href: "/dashboard", label: "Planner", icon: CalendarRange },
+  { href: "/progress", label: "Progress", icon: TrendingUp },
   { href: "/transcript", label: "Transcript", icon: GraduationCap },
 ];
 
