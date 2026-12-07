@@ -1,30 +1,14 @@
 import type { NextConfig } from "next";
 
 /**
- * Security response headers, applied to every route.
+ * Static security response headers, applied to every route (pages, API and
+ * assets alike).
  *
- * The app self-hosts its fonts (next/font) and calls the AI provider only from
- * the server, so the browser never needs a cross-origin connection — the CSP
- * can stay tight: everything from 'self', no framing, no plugins. Inline
- * script/style are allowed because Next's hydration bootstrap and the inline
- * style attributes on the timetable rely on them; a nonce-based policy would be
- * the stricter next step.
+ * The Content-Security-Policy is NOT here: it carries a fresh per-request script
+ * nonce, so it is generated in `proxy.ts` instead. These headers never change per
+ * request, so they stay static for the whole surface.
  */
-const csp = [
-  "default-src 'self'",
-  "base-uri 'self'",
-  "object-src 'none'",
-  "frame-ancestors 'none'",
-  "form-action 'self'",
-  "img-src 'self' data: blob:",
-  "font-src 'self' data:",
-  "style-src 'self' 'unsafe-inline'",
-  "script-src 'self' 'unsafe-inline'",
-  "connect-src 'self'",
-].join("; ");
-
 const securityHeaders = [
-  { key: "Content-Security-Policy", value: csp },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
