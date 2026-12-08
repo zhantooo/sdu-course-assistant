@@ -7,6 +7,7 @@ import { TimetableGrid } from "@/components/timetable/timetable-grid";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ClashDialog } from "./clash-dialog";
 import type { Course, Department, SeatAvailability, Section, StudentProfile, Transcript } from "@/lib/domain/types";
 import type { CreditLimit } from "@/lib/registration/credits";
 import { evaluateCandidate, suggestAlternativeSection, summarizeSelection, type SelectionContext } from "@/lib/registration/evaluate";
@@ -60,6 +61,9 @@ export function RegistrationWorkspace({ profile, transcript, courses, department
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [seedSeats] = useState(() => initialSeats(courses));
   const [pendingRemove, setPendingRemove] = useState<string | null>(null);
+  // A staged pick that clashes, paired with its best clash-free sibling. When
+  // set, a centered modal offers to switch to the smart pick or keep the pick.
+  const [clash, setClash] = useState<{ section: Section; alt: Section; message: string } | null>(null);
   const [confirmRegister, setConfirmRegister] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [waitlist, setWaitlist] = useState<Array<{ sectionId: string; position: number; course: string }>>([]);
@@ -224,6 +228,46 @@ export function RegistrationWorkspace({ profile, transcript, courses, department
   // Explicit deletes (timetable ✕, plan trash) ask first so nothing is lost by a stray click.
   const requestRemove = useCallback((sectionId: string) => setPendingRemove(sectionId), []);
 
+  // Stage a section (swapping any staged sibling of the same course) and report
+  // the outcome. `fromClashDialog` suppresses the inline switch toast when the
+  // student has already made that choice in the clash modal.
+  const commitAdd = useCallback(
+    (section: Section, opts?: { fromClashDialog?: boolean }) => {
+      const result = evaluateCandidate(section, ctx);
+      const replaced = result.replaces;
+      setStagedIds((prev) =>
+        replaced ? prev.map((id) => (id === replaced.id ? section.id : id)) : [...prev, section.id],
+      );
+      setFocusedId(section.id);
+      setRegistered(false);
+      // Taking any section of this course clears its waitlist — the server does
+      // the same in /api/plan; this just updates the panel immediately.
+      setWaitlist((prev) => {
+        const next = prev.filter((w) => w.course.split(" §")[0] !== section.courseCode);
+        if (next.length !== prev.length) hasWaitlistRef.current = next.length > 0;
+        return next;
+      });
+
+      if (result.warnings.length > 0) {
+        // Kept despite a clash (the modal already offered the smart switch).
+        toast.warning(`${label(section)} added with a time conflict`, {
+          description: result.warnings[0].message,
+        });
+      } else if (replaced) {
+        toast.success(`Switched ${section.courseCode} to §${section.sectionNumber}`, {
+          description: opts?.fromClashDialog
+            ? "Clash-free — the overlapping section was swapped out."
+            : `Replaced §${replaced.sectionNumber}.`,
+        });
+      } else if (opts?.fromClashDialog) {
+        toast.success(`${label(section)} added — no clash`);
+      } else {
+        toast.success(`${label(section)} added to your plan`);
+      }
+    },
+    [ctx, setStagedIds, setRegistered],
+  );
+
   const toggle = useCallback(
     (section: Section) => {
       if (stagedSet.has(section.id)) return remove(section.id);
@@ -245,36 +289,19 @@ export function RegistrationWorkspace({ profile, transcript, courses, department
         return;
       }
 
-      const replaced = result.replaces;
-      setStagedIds((prev) =>
-        replaced ? prev.map((id) => (id === replaced.id ? section.id : id)) : [...prev, section.id],
-      );
-      setFocusedId(section.id);
-      setRegistered(false);
-      // Taking any section of this course clears its waitlist — the server does
-      // the same in /api/plan; this just updates the panel immediately.
-      setWaitlist((prev) => {
-        const next = prev.filter((w) => w.course.split(" §")[0] !== section.courseCode);
-        if (next.length !== prev.length) hasWaitlistRef.current = next.length > 0;
-        return next;
-      });
-
-      if (result.warnings.length > 0) {
-        // Added with a clash — offer the best clash-free section of the same course.
+      // Clash with the plan: if a clash-free sibling exists, ask in a centered
+      // modal before committing; otherwise add it and warn.
+      if (result.warnings.some((w) => w.code === "TIME_CONFLICT")) {
         const alt = suggestAlternativeSection(section, ctx);
-        toast.warning(`${label(section)} added with a time conflict`, {
-          description: result.warnings[0].message,
-          action: alt ? { label: `Switch to §${alt.sectionNumber}`, onClick: () => toggle(alt) } : undefined,
-        });
-      } else if (replaced) {
-        toast.success(`Switched ${section.courseCode} to §${section.sectionNumber}`, {
-          description: `Replaced §${replaced.sectionNumber}.`,
-        });
-      } else {
-        toast.success(`${label(section)} added to your plan`);
+        if (alt) {
+          setClash({ section, alt, message: result.warnings[0].message });
+          return;
+        }
       }
+
+      commitAdd(section);
     },
-    [ctx, remove, setStagedIds, stagedSet],
+    [ctx, remove, stagedSet, commitAdd],
   );
 
   const stagedCourseCodes = useMemo(() => new Set(selected.map((s) => s.courseCode)), [selected]);
@@ -620,6 +647,22 @@ export function RegistrationWorkspace({ profile, transcript, courses, department
           if (pendingRemove) remove(pendingRemove);
           setPendingRemove(null);
         }}
+      />
+
+      <ClashDialog
+        open={clash !== null}
+        section={clash?.section ?? null}
+        alternative={clash?.alt ?? null}
+        message={clash?.message ?? ""}
+        onSwitch={() => {
+          if (clash) commitAdd(clash.alt, { fromClashDialog: true });
+          setClash(null);
+        }}
+        onKeep={() => {
+          if (clash) commitAdd(clash.section, { fromClashDialog: true });
+          setClash(null);
+        }}
+        onDismiss={() => setClash(null)}
       />
 
       <ConfirmDialog
