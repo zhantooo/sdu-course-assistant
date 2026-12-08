@@ -7,6 +7,7 @@ import { isGeminiConfigured } from "@/lib/ai/gemini";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await requireSession();
   const env = getEnv();
+  const aiEnabled = isGeminiConfigured();
   return (
     <>
       <AppHeader
@@ -14,9 +15,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         studentId={session.studentId}
         termName={termLabel(env.SDU_CURRENT_TERM)}
         mockMode={env.SDU_API_MODE === "mock"}
+        assistantEnabled={aiEnabled}
       />
       <main className="mx-auto max-w-[1600px] px-4 py-6">{children}</main>
-      {isGeminiConfigured() && <Assistant studentId={session.studentId} termCode={env.SDU_CURRENT_TERM} />}
+      {aiEnabled && <Assistant studentId={session.studentId} termCode={env.SDU_CURRENT_TERM} />}
     </>
   );
 }

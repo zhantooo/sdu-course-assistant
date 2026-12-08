@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarRange, CircleUser, GraduationCap, TrendingUp } from "lucide-react";
+import { CalendarRange, CircleUser, GraduationCap, Sparkles, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -9,14 +9,15 @@ const LINKS = [
   { href: "/dashboard", label: "Planner", icon: CalendarRange },
   { href: "/progress", label: "Progress", icon: TrendingUp },
   { href: "/transcript", label: "Transcript", icon: GraduationCap },
+  { href: "/assistant", label: "Assistant", icon: Sparkles, requiresAssistant: true },
   { href: "/profile", label: "Profile", icon: CircleUser },
 ];
 
-export function NavLinks() {
+export function NavLinks({ assistantEnabled = false }: { assistantEnabled?: boolean }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Main" className="flex items-center gap-0.5">
-      {LINKS.map(({ href, label, icon: Icon }) => {
+      {LINKS.filter((l) => !l.requiresAssistant || assistantEnabled).map(({ href, label, icon: Icon }) => {
         const active = pathname.startsWith(href);
         return (
           <Link

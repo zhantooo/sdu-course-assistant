@@ -7,6 +7,7 @@ interface AppHeaderProps {
   studentId: string;
   termName: string;
   mockMode: boolean;
+  assistantEnabled: boolean;
 }
 
 function initials(name: string) {
@@ -18,7 +19,7 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-export function AppHeader({ studentName, studentId, termName, mockMode }: AppHeaderProps) {
+export function AppHeader({ studentName, studentId, termName, mockMode, assistantEnabled }: AppHeaderProps) {
   return (
     <header data-no-print className="sticky top-0 z-40 border-b border-zinc-200 bg-white/80 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-2 px-4 sm:gap-4">
@@ -33,7 +34,7 @@ export function AppHeader({ studentName, studentId, termName, mockMode }: AppHea
 
         <div className="mx-1 hidden h-5 w-px bg-zinc-200 sm:block" />
 
-        <NavLinks />
+        <NavLinks assistantEnabled={assistantEnabled} />
 
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
           {mockMode && (
