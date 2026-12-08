@@ -45,18 +45,22 @@ export function AppHeader({ studentName, studentId, termName, mockMode }: AppHea
             </span>
           )}
           <span className="tnum rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium text-zinc-600">{termName}</span>
-          <div className="flex items-center gap-2 pl-1">
+          <Link
+            href="/profile"
+            title="View your profile"
+            className="flex items-center gap-2 rounded-lg pl-1 transition-colors hover:bg-zinc-50"
+          >
             <span
               aria-hidden
               className="grid size-8 place-items-center rounded-full bg-zinc-900 text-[11px] font-semibold text-white"
             >
               {initials(studentName)}
             </span>
-            <span className="hidden leading-tight md:block">
+            <span className="hidden pr-1 leading-tight md:block">
               <span className="block text-[13px] font-medium text-zinc-900">{studentName}</span>
               <span className="tnum block text-[11px] text-zinc-400">{studentId}</span>
             </span>
-          </div>
+          </Link>
           <form action="/api/auth/logout" method="post">
             <button
               type="submit"
